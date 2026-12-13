@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#09070d">
+<title>AFRODITA AI STUDIO</title>
+<style>
+:root{--bg:#09070d;--panel:#18111f;--panel2:#24172d;--pink:#ff4165;--purple:#d28aff;--text:#fff;--muted:#c9bdcf;--line:#63304f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 16px;background:linear-gradient(120deg,#170d20,#2b1027);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+h1{margin:0;color:var(--purple);font-size:22px;letter-spacing:.5px}
+header p{margin:4px 0 0;color:var(--muted);font-size:12px}
+main{max-width:900px;margin:auto;padding:14px;display:grid;gap:14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+h2{font-size:17px;color:var(--pink);margin:0 0 12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button,.filelabel,select{border:1px solid #75405f;border-radius:10px;background:var(--panel2);color:white;padding:11px 13px;font:inherit}
+button{cursor:pointer}
+button.primary,.filelabel.primary{background:linear-gradient(110deg,#8f2456,#5c2a83);border:0}
+button:disabled{opacity:.4;cursor:not-allowed}
+input[type=file]{display:none}
+.preview{min-height:180px;background:#100c14;border:1px dashed #67435f;border-radius:12px;display:grid;place-items:center;overflow:hidden}
+canvas{max-width:100%;height:auto;display:block}
+.placeholder{padding:35px 15px;text-align:center;color:var(--muted)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.control{background:#211729;padding:11px;border-radius:10px}
+.control label{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-bottom:8px}
+input[type=range]{width:100%;accent-color:var(--pink)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}
+.status{color:#ffc0d0;font-size:13px;min-height:18px;margin-top:8px}
+footer{text-align:center;color:#9d8da5;font-size:12px;padding:12px}
+@media(max-width:520px){main{padding:10px}.panel{padding:11px}button,.filelabel{padding:10px;font-size:13px}.actions>*{max-width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>AFRODITA AI STUDIO</h1>
+  <p>Estudio creativo · Versión de trabajo 1.1</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>1. Tu fotografía</h2>
+    <div class="actions">
+      <label class="filelabel primary" for="imageFile">＋ Abrir imagen</label>
+      <input id="imageFile" type="file" accept="image/*">
+      <button id="resetBtn" disabled>Restablecer</button>
+      <button id="compareBtn" disabled>Ver original</button>
+    </div>
+    <div class="preview" id="preview">
+      <div class="placeholder">Abre una fotografía desde tu dispositivo para comenzar.</div>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <p class="note">La imagen se procesa en este dispositivo. No se envía a ningún servidor.</p>
+  </section>
+
+  <section class="panel">
+    <h2>2. Ajustes profesionales</h2>
+    <div class="controls">
+      <div class="control"><label for="brightness">Brillo <span id="brightnessVal">100%</span></label><input id="brightness" type="range" min="0" max="200" value="100"></div>
+      <div class="control"><label for="contrast">Contraste <span id="contrastVal">100%</span></label><input id="contrast" type="range" min="0" max="200" value="100"></div>
+      <div class="control"><label for="saturation">Saturación <span id="saturationVal">100%</span></label><input id="saturation" type="range" min="0" max="200" value="100"></div>
+      <div class="control"><label for="warmth">Temperatura <span id="warmthVal">0</span></label><input id="warmth" type="range" min="-50" max="50" value="0"></div>
+      <div class="control"><label for="blur">Desenfoque <span id="blurVal">0 px</span></label><input id="blur" type="range" min="0" max="5" step=".5" value="0"></div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button data-filter="none">Original</button>
+      <button data-filter="mono">Blanco y negro</button>
+      <button data-filter="sepia">Sepia</button>
+      <button data-filter="vivid">Intenso</button>
+      <button data-filter="cool">Frío</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>3. Transformar fotografía</h2>
+    <div class="actions">
+      <button id="rotateLeft" disabled>↶ Girar −90°</button>
+      <button id="rotateRight" disabled>↷ Girar +90°</button>
+      <button id="flipH" disabled>⇋ Voltear horizontal</button>
+      <button id="flipV" disabled>⇵ Voltear vertical</button>
+      <button id="cropBtn" disabled>Recortar al centro</button>
+      <button id="undoBtn" disabled>↶ Deshacer</button>
+      <button id="redoBtn" disabled>↷ Rehacer</button>
+    </div>
+    <p class="note">“Recortar al centro” elimina el 10% de cada borde. Deshacer permite recuperar la imagen anterior.</p>
+  </section>
+
+  <section class="panel">
+    <h2>4. Guardar resultado</h2>
+    <div class="actions">
+      <button class="primary" id="savePng" disabled>Descargar PNG</button>
+      <button id="saveJpg" disabled>Descargar JPG</button>
+    </div>
+    <p class="note">En Android, si la descarga no aparece en Galería, revisa la carpeta Descargas del navegador o usa la opción de compartir.</p>
+  </section>
+
+  <section class="panel" id="videoEditor">
+    <h2>5. Editor de video</h2>
+    <div class="actions">
+      <label class="filelabel primary" for="videoFile">＋ Abrir video</label>
+      <input id="videoFile" type="file" accept="video/*">
+      <button id="videoReset" disabled>Restablecer</button>
+    </div>
+    <div class="preview" style="margin-top:12px;min-height:160px;position:relative">
+      <video id="videoPreview" controls playsinline style="display:none;max-width:100%;max-height:360px"></video>
+      <div class="placeholder" id="videoPlaceholder">Selecciona un video para previsualizarlo y preparar un fragmento.</div>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="trimStart">Inicio <span id="trimStartVal">0.0 s</span></label><input id="trimStart" type="range" min="0" max="100" step=".1" value="0" disabled></div>
+      <div class="control"><label for="trimEnd">Final <span id="trimEndVal">0.0 s</span></label><input id="trimEnd" type="range" min="0" max="100" step=".1" value="100" disabled></div>
+      <div class="control"><label for="videoSpeed">Velocidad <span id="videoSpeedVal">1×</span></label><input id="videoSpeed" type="range" min=".25" max="2" step=".25" value="1" disabled></div>
+      <div class="control"><label for="videoVolume">Volumen <span id="videoVolumeVal">100%</span></label><input id="videoVolume" type="range" min="0" max="100" value="100" disabled></div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button id="playFragment" disabled>▶ Reproducir fragmento</button>
+      <button id="stopFragment" disabled>■ Detener</button>
+      <button id="exportFragment" class="primary" disabled>Exportar fragmento</button>
+    </div>
+    <div class="status" id="videoStatus" aria-live="polite"></div>
+    <p class="note">El recorte permite elegir el inicio y el final. La exportación genera un archivo WebM si tu navegador Android admite captura y grabación de video. Conserva el archivo original. Esta versión aún no combina varios clips ni incrusta títulos.</p>
+  </section>
+
+
+  <section class="panel" id="audioEditor">
+    <h2>6. Editor de audio</h2>
+    <div class="actions">
+      <label class="filelabel primary" for="audioFile">＋ Abrir audio</label>
+      <input id="audioFile" type="file" accept="audio/*">
+      <button id="audioReset" disabled>Restablecer</button>
+    </div>
+    <div class="preview" style="margin-top:12px;padding:18px">
+      <div id="audioPlaceholder" class="placeholder">Selecciona una canción, grabación o efecto de sonido.</div>
+      <audio id="audioPreview" controls style="display:none;width:100%"></audio>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="audioStart">Inicio <span id="audioStartVal">0.0 s</span></label><input id="audioStart" type="range" min="0" max="100" step=".1" value="0" disabled></div>
+      <div class="control"><label for="audioEnd">Final <span id="audioEndVal">0.0 s</span></label><input id="audioEnd" type="range" min="0" max="100" step=".1" value="100" disabled></div>
+      <div class="control"><label for="audioSpeed">Velocidad <span id="audioSpeedVal">1×</span></label><input id="audioSpeed" type="range" min=".5" max="2" step=".1" value="1" disabled></div>
+      <div class="control"><label for="audioGain">Volumen <span id="audioGainVal">100%</span></label><input id="audioGain" type="range" min="0" max="150" value="100" disabled></div>
+      <div class="control"><label for="fadeIn">Fundido de entrada <span id="fadeInVal">0.0 s</span></label><input id="fadeIn" type="range" min="0" max="5" step=".1" value="0" disabled></div>
+      <div class="control"><label for="fadeOut">Fundido de salida <span id="fadeOutVal">0.0 s</span></label><input id="fadeOut" type="range" min="0" max="5" step=".1" value="0" disabled></div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button id="playAudioCut" disabled>▶ Escuchar selección</button>
+      <button id="stopAudioCut" disabled>■ Detener</button>
+      <button id="exportAudio" class="primary" disabled>Descargar audio WAV</button>
+    </div>
+    <div class="status" id="audioStatus" aria-live="polite"></div>
+    <p class="note">El archivo se procesa en tu dispositivo. La descarga WAV aplica el recorte, velocidad, volumen y fundidos. Los formatos que se puedan abrir dependen del navegador.</p>
+  </section>
+
+
+  <section class="panel" id="designEditor">
+    <h2>7. Estudio de diseño y capas</h2>
+    <div class="actions">
+      <button class="primary" id="newDesign">＋ Nuevo diseño</button>
+      <button id="addText">＋ Añadir texto</button>
+      <button id="addRect">＋ Rectángulo</button>
+      <button id="addCircle">＋ Círculo</button>
+    </div>
+    <div class="preview" style="margin-top:12px;padding:8px">
+      <canvas id="designCanvas" width="900" height="600" style="width:100%;touch-action:none;background:#fff"></canvas>
+    </div>
+    <div class="controls">
+      <div class="control"><label for="designText">Texto seleccionado</label><input id="designText" type="text" maxlength="80" placeholder="Escribe tu texto" style="width:100%;padding:9px;border-radius:8px;background:#100c14;color:white;border:1px solid #75405f"></div>
+      <div class="control"><label for="designColor">Color del elemento</label><input id="designColor" type="color" value="#ff4165" style="width:100%;height:38px"></div>
+      <div class="control"><label for="designSize">Tamaño <span id="designSizeVal">48 px</span></label><input id="designSize" type="range" min="12" max="120" value="48"></div>
+      <div class="control"><label for="designBg">Fondo del lienzo</label><input id="designBg" type="color" value="#ffffff" style="width:100%;height:38px"></div>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button id="layerUp" disabled>Subir capa</button>
+      <button id="layerDown" disabled>Bajar capa</button>
+      <button id="deleteLayer" disabled>Eliminar elemento</button>
+      <button id="clearDesign">Limpiar diseño</button>
+      <button class="primary" id="exportDesign">Descargar diseño PNG</button>
+    </div>
+    <div class="control" style="margin-top:12px">
+      <label>Capas del diseño <span id="layerCount">0 elementos</span></label>
+      <div id="layerList" style="display:grid;gap:6px;color:#c9bdcf;font-size:13px">Aún no hay elementos. Añade texto o una forma.</div>
+    </div>
+    <div class="status" id="designStatus" aria-live="polite"></div>
+    <p class="note">Puedes seleccionar elementos tocándolos en el lienzo y arrastrarlos para moverlos. El diseño se exporta como PNG. Esta versión incluye texto y formas; la importación de imágenes como capas y la animación se añadirán en etapas posteriores.</p>
+  </section>
+
+
+  <section class="panel" id="animationEditor">
+    <h2>8. Animación básica</h2>
+    <div class="controls">
+      <div class="control"><label for="animEffect">Efecto</label>
+        <select id="animEffect" style="width:100%"><option value="fade">Aparecer</option><option value="slide">Deslizar</option><option value="zoom">Acercar</option><option value="bounce">Rebote suave</option></select>
+      </div>
+      <div class="control"><label for="animDuration">Duración <span id="animDurationVal">3 s</span></label><input id="animDuration" type="range" min="1" max="10" value="3"></div>
+      <div class="control"><label for="animFps">Calidad de movimiento <span id="animFpsVal">24 FPS</span></label><input id="animFps" type="range" min="12" max="30" value="24"></div>
+    </div>
+    <div class="preview" style="margin-top:12px;padding:8px">
+      <canvas id="animationCanvas" width="900" height="600" style="width:100%;background:#fff"></canvas>
+    </div>
+    <div class="actions" style="margin-top:12px">
+      <button class="primary" id="previewAnimation">▶ Vista previa</button>
+      <button id="stopAnimation">■ Detener</button>
+      <button id="exportAnimation">Exportar animación WebM</button>
+    </div>
+    <div class="status" id="animationStatus" aria-live="polite"></div>
+    <p class="note">La animación se aplica a la composición completa del lienzo. La exportación usa WebM si el navegador Android admite grabar canvas; no genera GIF todavía.</p>
+  </section>
+
+  <footer>AFRODITA AI STUDIO · Editor local en desarrollo · IA en integración</footer>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d', {willReadFrequently:true});
+  const preview = $('preview');
+  const sliders = ['brightness','contrast','saturation','warmth','blur'];
+  let original = null, base = null, rotation = 0, flipX = 1, flipY = 1;
+  let filterName = 'none', history = [], historyIndex = -1, comparing = false;
+
+  const setStatus = msg => $('status').textContent = msg;
+  const hasImage = () => !!base;
+  function enableControls(on){
+    ['resetBtn','compareBtn','rotateLeft','rotateRight','flipH','flipV','cropBtn','undoBtn','redoBtn','savePng','saveJpg'].forEach(id => $(id).disabled = !on);
+  }
+  function snapshot(){
+    return {data:base, rotation, flipX, flipY, filterName, values:sliders.map(id=>$(id).value)};
+  }
+  function saveHistory(){
+    if(!base) return;
+    history = history.slice(0,historyIndex+1);
+    history.push(snapshot());
+    if(history.length>25) history.shift();
+    historyIndex=history.length-1;
+    updateHistoryButtons();
+  }
+  function updateHistoryButtons(){
+    $('undoBtn').disabled = historyIndex<=0;
+    $('redoBtn').disabled = historyIndex>=history.length-1;
+  }
+  function restore(s){
+    base=s.data; rotation=s.rotation; flipX=s.flipX; flipY=s.flipY; filterName=s.filterName;
+    sliders.forEach((id,i)=>$(id).value=s.values[i]);
+    updateLabels(); render();
+  }
+  function updateLabels(){
+    $('brightnessVal').textContent=$('brightness').value+'%';
+    $('contrastVal').textContent=$('contrast').value+'%';
+    $('saturationVal').textContent=$('saturation').value+'%';
+    $('warmthVal').textContent=$('warmth').value;
+    $('blurVal').textContent=$('blur').value+' px';
+  }
+  function imageFromData(data){
+    return new Promise((resolve,reject)=>{
+      const im=new Image();
+      im.onload=()=>resolve(im);
+      im.onerror=()=>reject(new Error('No se pudo decodificar la imagen.'));
+      im.src=data;
+    });
+  }
+  let renderSequence=0;
+  async function render(){
+    if(!base) return;
+    const sequence=++renderSequence;
+    let im;
+    try{ im=await imageFromData(base); }
+    catch(err){ setStatus('No se pudo procesar la imagen. Prueba con otro archivo.'); return; }
+    // Evita que una renderización antigua sobrescriba los ajustes más recientes.
+    if(sequence!==renderSequence) return;
+    const sideways=Math.abs(rotation)%180===90;
+    canvas.width=sideways?im.height:im.width;
+    canvas.height=sideways?im.width:im.height;
+    const b=Number($('brightness').value), c=Number($('contrast').value), s=Number($('saturation').value);
+    let filter=`brightness(${b}%) contrast(${c}%) saturate(${s}%)`;
+    if(filterName==='mono') filter+=' grayscale(1)';
+    if(filterName==='sepia') filter+=' sepia(1)';
+    if(filterName==='vivid') filter+=' saturate(1.65) contrast(1.12)';
+    if(filterName==='cool') filter+=' hue-rotate(12deg) saturate(1.15)';
+    filter+=` blur(${$('blur').value}px)`;
+    ctx.save(); ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.translate(canvas.width/2,canvas.height/2);
+    ctx.rotate(rotation*Math.PI/180); ctx.scale(flipX,flipY);
+    ctx.filter=filter;
+    ctx.drawImage(im,-im.width/2,-im.height/2);
+    ctx.filter='none';
+    const warmth=Number($('warmth').value);
+    if(warmth!==0){
+      ctx.globalCompositeOperation='soft-light';
+      ctx.fillStyle=warmth>0?`rgba(255,150,60,${Math.abs(warmth)/180})`:`rgba(70,145,255,${Math.abs(warmth)/180})`;
+      ctx.fillRect(-canvas.width,-canvas.height,canvas.width*2,canvas.height*2);
+    }
+    ctx.restore();
+    preview.replaceChildren(canvas);
+  }
+  function loadFile(file){
+    if(!file || !file.type.startsWith('image/')){setStatus('Elige un archivo de imagen válido.');return;}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const max=2400, scale=Math.min(1,max/Math.max(im.width,im.height));
+        const temp=document.createElement('canvas'); temp.width=Math.round(im.width*scale);temp.height=Math.round(im.height*scale);
+        temp.getContext('2d').drawImage(im,0,0,temp.width,temp.height);
+        original=base=temp.toDataURL('image/png');rotation=0;flipX=1;flipY=1;filterName='none';
+        comparing=false;$('compareBtn').textContent='Ver original';
+        sliders.forEach(id=>$(id).value=id==='brightness'||id==='contrast'||id==='saturation'?100:0);
+        updateLabels();history=[];historyIndex=-1;saveHistory();enableControls(true);render();
+        setStatus('Imagen lista. Puedes comenzar a editar.');
+      };
+      im.onerror=()=>setStatus('No se pudo abrir esta imagen.');
+      im.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  $('imageFile').addEventListener('change',e=>loadFile(e.target.files[0]));
+  sliders.forEach(id=>$(id).addEventListener('input',()=>{updateLabels();render();}));
+  sliders.forEach(id=>$(id).addEventListener('change',()=>saveHistory()));
+  document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{if(!hasImage())return;filterName=btn.dataset.filter;render();saveHistory();}));
+  $('rotateLeft').onclick=()=>{rotation=(rotation+270)%360;render();saveHistory();};
+  $('rotateRight').onclick=()=>{rotation=(rotation+90)%360;render();saveHistory();};
+  $('flipH').onclick=()=>{flipX*=-1;render();saveHistory();};
+  $('flipV').onclick=()=>{flipY*=-1;render();saveHistory();};
+  $('cropBtn').onclick=()=>{
+    if(!hasImage())return;
+    const im=new Image();im.onload=()=>{
+      const cutX=Math.round(im.width*.1),cutY=Math.round(im.height*.1);
+      const w=im.width-2*cutX,h=im.height-2*cutY;
+      const temp=document.createElement('canvas');temp.width=w;temp.height=h;
+      temp.getContext('2d').drawImage(im,cutX,cutY,w,h,0,0,w,h);
+      base=temp.toDataURL('image/png');rotation=0;flipX=1;flipY=1;render();saveHistory();setStatus('Recorte central aplicado.');
+    };im.src=base;
+  };
+  $('undoBtn').onclick=()=>{if(historyIndex>0){historyIndex--;restore(history[historyIndex]);updateHistoryButtons();}};
+  $('redoBtn').onclick=()=>{if(historyIndex<history.length-1){historyIndex++;restore(history[historyIndex]);updateHistoryButtons();}};
+  $('resetBtn').onclick=()=>{if(!original)return;base=original;rotation=0;flipX=1;flipY=1;filterName='none';comparing=false;$('compareBtn').textContent='Ver original';sliders.forEach(id=>$(id).value=id==='brightness'||id==='contrast'||id==='saturation'?100:0);updateLabels();render();saveHistory();setStatus('Se restauró la fotografía original.');};
+  $('compareBtn').onclick=async()=>{
+    if(!base)return;
+    if(!comparing){const im=await imageFromData(original);canvas.width=im.width;canvas.height=im.height;ctx.filter='none';ctx.drawImage(im,0,0);preview.replaceChildren(canvas);$('compareBtn').textContent='Volver a edición';comparing=true;}
+    else{comparing=false;$('compareBtn').textContent='Ver original';render();}
+  };
+  function download(type){
+    if(!base)return;
+    if(type==='image/jpeg'){
+      const temp=document.createElement('canvas');temp.width=canvas.width;temp.height=canvas.height;
+      const t=temp.getContext('2d');t.fillStyle='#fff';t.fillRect(0,0,temp.width,temp.height);t.drawImage(canvas,0,0);
+      const a=document.createElement('a');a.href=temp.toDataURL(type,.92);a.download='afrodita-foto.jpg';a.click();
+    }else{
+      const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='afrodita-foto.png';a.click();
+    }
+    setStatus('Exportación preparada. Revisa Descargas.');
+  }
+  $('savePng').onclick=()=>download('image/png');
+  $('saveJpg').onclick=()=>download('image/jpeg');
+  enableControls(false);updateLabels();
+
+  // Editor de audio: decodificación local y exportación WAV procesada.
+  const audioEl = $('audioPreview');
+  let audioUrl = null, audioBuffer = null, audioDuration = 0, audioSource = null, audioCtx = null;
+  const audioStatus = msg => $('audioStatus').textContent = msg;
+  const audioIds = ['audioReset','audioStart','audioEnd','audioSpeed','audioGain','fadeIn','fadeOut','playAudioCut','stopAudioCut','exportAudio'];
+  function audioEnable(on){ audioIds.forEach(id => $(id).disabled = !on); }
+  function audioLabels(){
+    $('audioStartVal').textContent=Number($('audioStart').value).toFixed(1)+' s';
+    $('audioEndVal').textContent=Number($('audioEnd').value).toFixed(1)+' s';
+    $('audioSpeedVal').textContent=Number($('audioSpeed').value).toFixed(1)+'×';
+    $('audioGainVal').textContent=$('audioGain').value+'%';
+    $('fadeInVal').textContent=Number($('fadeIn').value).toFixed(1)+' s';
+    $('fadeOutVal').textContent=Number($('fadeOut').value).toFixed(1)+' s';
+  }
+  $('audioFile').addEventListener('change', async e => {
+    const file=e.target.files[0];
+    if(!file || !file.type.startsWith('audio/')){audioStatus('Selecciona un archivo de audio válido.');return;}
+    try{
+      if(audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl=URL.createObjectURL(file);
+      audioEl.src=audioUrl; audioEl.style.display='block'; $('audioPlaceholder').style.display='none';
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx) throw new Error('AudioContext no disponible');
+      audioCtx ||= new Ctx();
+      const bytes=await file.arrayBuffer();
+      audioBuffer=await audioCtx.decodeAudioData(bytes.slice(0));
+      audioDuration=audioBuffer.duration;
+      $('audioStart').max=audioDuration; $('audioEnd').max=audioDuration;
+      $('audioStart').value=0; $('audioEnd').value=audioDuration;
+      $('fadeIn').max=Math.min(10,audioDuration/2);
+      $('fadeOut').max=Math.min(10,audioDuration/2);
+      $('fadeIn').value=0; $('fadeOut').value=0;
+      $('audioSpeed').value=1; $('audioGain').value=100;
+      audioEnable(true); audioLabels();
+      audioStatus('Audio listo · '+audioDuration.toFixed(1)+' segundos · '+audioBuffer.numberOfChannels+' canal(es).');
+    }catch(err){audioBuffer=null;audioEnable(false);audioStatus('No se pudo leer este formato de audio en el navegador. Prueba con MP3 o WAV.');}
+  });
+  ['audioStart','audioEnd','audioSpeed','audioGain','fadeIn','fadeOut'].forEach(id=>$(id).addEventListener('input',()=>{
+    if(id==='audioStart' && Number($('audioStart').value)>=Number($('audioEnd').value)) $('audioEnd').value=Math.min(audioDuration,Number($('audioStart').value)+.1);
+    if(id==='audioEnd' && Number($('audioEnd').value)<=Number($('audioStart').value)) $('audioStart').value=Math.max(0,Number($('audioEnd').value)-.1);
+    audioLabels();
+    if(id==='audioSpeed') audioEl.playbackRate=Number($('audioSpeed').value);
+    if(id==='audioGain') audioEl.volume=Math.min(1,Number($('audioGain').value)/100);
+  }));
+  function stopAudioPlayback(){
+    if(audioSource){try{audioSource.stop();}catch(e){} audioSource=null;}
+    if(audioCtx && audioCtx.state==='suspended') audioCtx.resume();
+    audioEl.pause();
+  }
+  $('playAudioCut').onclick=async()=>{
+    if(!audioBuffer)return;
+    stopAudioPlayback();
+    const start=Number($('audioStart').value), end=Number($('audioEnd').value);
+    try{
+      if(audioCtx.state==='suspended') await audioCtx.resume();
+      audioSource=audioCtx.createBufferSource();
+      audioSource.buffer=audioBuffer; audioSource.playbackRate.value=Number($('audioSpeed').value);
+      const gain=audioCtx.createGain();gain.gain.value=Number($('audioGain').value)/100;
+      audioSource.connect(gain);gain.connect(audioCtx.destination);
+      audioSource.start(0,start,end-start);
+      audioStatus('Reproduciendo la selección. La previsualización aplica velocidad y volumen.');
+      audioSource.onended=()=>{audioSource=null;};
+    }catch(err){audioStatus('No se pudo reproducir la selección.');}
+  };
+  $('stopAudioCut').onclick=()=>{stopAudioPlayback();audioStatus('Reproducción detenida.');};
+  $('audioReset').onclick=()=>{
+    if(!audioBuffer)return;
+    stopAudioPlayback();$('audioStart').value=0;$('audioEnd').value=audioDuration;
+    $('audioSpeed').value=1;$('audioGain').value=100;$('fadeIn').value=0;$('fadeOut').value=0;
+    audioEl.playbackRate=1;audioEl.volume=1;audioLabels();audioStatus('Ajustes de audio restablecidos.');
+  };
+  function makeWav(buffer, start, end, speed, gain, fadeIn, fadeOut){
+    const rate=buffer.sampleRate, channels=buffer.numberOfChannels;
+    const sourceFrames=Math.max(1,Math.floor((end-start)*rate));
+    const outFrames=Math.max(1,Math.floor(sourceFrames/speed));
+    const bytesPerSample=2, dataSize=outFrames*channels*bytesPerSample;
+    const ab=new ArrayBuffer(44+dataSize), view=new DataView(ab);
+    const write=(offset,str)=>{for(let i=0;i<str.length;i++)view.setUint8(offset+i,str.charCodeAt(i));};
+    write(0,'RIFF');view.setUint32(4,36+dataSize,true);write(8,'WAVE');write(12,'fmt ');
+    view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);
+    view.setUint32(24,rate,true);view.setUint32(28,rate*channels*bytesPerSample,true);
+    view.setUint16(32,channels*bytesPerSample,true);view.setUint16(34,16,true);write(36,'data');view.setUint32(40,dataSize,true);
+    const channelData=Array.from({length:channels},(_,c)=>buffer.getChannelData(c));
+    const fadeInFrames=fadeIn*rate, fadeOutFrames=fadeOut*rate;
+    let offset=44;
+    for(let i=0;i<outFrames;i++){
+      const sourceIndex=Math.min(buffer.length-1,Math.floor(start*rate+i*speed));
+      let envelope=1;
+      if(fadeInFrames>0) envelope=Math.min(envelope,i*speed/fadeInFrames);
+      if(fadeOutFrames>0) envelope=Math.min(envelope,(outFrames-1-i)*speed/fadeOutFrames);
+      for(let c=0;c<channels;c++){
+        let sample=channelData[c][sourceIndex]*gain*envelope;
+        sample=Math.max(-1,Math.min(1,sample));
+        view.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;
+      }
+    }
+    return new Blob([ab],{type:'audio/wav'});
+  }
+  $('exportAudio').onclick=()=>{
+    if(!audioBuffer)return;
+    const start=Number($('audioStart').value),end=Number($('audioEnd').value);
+    if(end<=start){audioStatus('El final debe ser posterior al inicio.');return;}
+    const speed=Number($('audioSpeed').value),gain=Number($('audioGain').value)/100;
+    const fi=Math.min(Number($('fadeIn').value),(end-start)/2),fo=Math.min(Number($('fadeOut').value),(end-start)/2);
+    try{
+      const blob=makeWav(audioBuffer,start,end,speed,gain,fi,fo);
+      const url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download='afrodita-audio-editado.wav';a.click();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      audioStatus('WAV exportado. Revisa la carpeta Descargas.');
+    }catch(err){audioStatus('No se pudo exportar. Prueba con un archivo más corto.');}
+  };
+  audioEnable(false);audioLabels();
+
+  // Estudio de diseño: elementos vectoriales, selección, movimiento y orden de capas.
+  const designCanvas=$('designCanvas'), dctx=designCanvas.getContext('2d');
+  let designItems=[], selectedDesign=-1, designBg='#ffffff', dragDesign=null, designId=0;
+  const designStatus=msg=>$('designStatus').textContent=msg;
+  function drawDesign(){
+    dctx.clearRect(0,0,designCanvas.width,designCanvas.height);
+    dctx.fillStyle=designBg;dctx.fillRect(0,0,designCanvas.width,designCanvas.height);
+    designItems.forEach((item,i)=>{
+      dctx.save();dctx.fillStyle=item.color;dctx.strokeStyle=item.color;
+      if(item.type==='text'){
+        dctx.font=`${item.size}px system-ui, sans-serif`;dctx.textBaseline='middle';dctx.fillText(item.text,item.x,item.y);
+      }else if(item.type==='rect'){
+        dctx.fillRect(item.x,item.y,item.w,item.h);
+      }else if(item.type==='circle'){
+        dctx.beginPath();dctx.arc(item.x,item.y,item.r,0,Math.PI*2);dctx.fill();
+      }
+      if(i===selectedDesign){
+        dctx.setLineDash([8,5]);dctx.lineWidth=2;dctx.strokeStyle='#7b36b1';
+        const b=itemBounds(item);dctx.strokeRect(b.x-7,b.y-7,b.w+14,b.h+14);
+      }
+      dctx.restore();
+    });
+    renderLayerList();
+  }
+  function itemBounds(item){
+    if(item.type==='text'){
+      dctx.save();dctx.font=`${item.size}px system-ui, sans-serif`;
+      const w=dctx.measureText(item.text).width;dctx.restore();
+      return {x:item.x,y:item.y-item.size/2,w,h:item.size*1.2};
+    }
+    if(item.type==='rect')return {x:item.x,y:item.y,w:item.w,h:item.h};
+    return {x:item.x-item.r,y:item.y-item.r,w:item.r*2,h:item.r*2};
+  }
+  function renderLayerList(){
+    $('layerCount').textContent=designItems.length+' elemento(s)';
+    $('layerList').replaceChildren();
+    if(!designItems.length){$('layerList').textContent='Aún no hay elementos. Añade texto o una forma.';}
+    designItems.forEach((it,i)=>{
+      const b=document.createElement('button');
+      b.textContent=(i===selectedDesign?'◆ ':'')+(it.type==='text'?'Texto: '+it.text:it.type==='rect'?'Rectángulo':'Círculo');
+      b.style.textAlign='left';b.style.padding='8px';b.style.background=i===selectedDesign?'#54305e':'#211729';
+      b.onclick=()=>selectDesign(i);$('layerList').appendChild(b);
+    });
+    $('layerUp').disabled=selectedDesign<0||selectedDesign===designItems.length-1;
+    $('layerDown').disabled=selectedDesign<=0;
+    $('deleteLayer').disabled=selectedDesign<0;
+  }
+  function selectDesign(i){
+    selectedDesign=i;
+    const it=designItems[i];
+    if(it){
+      $('designColor').value=it.color;
+      if(it.type==='text'){
+        $('designText').value=it.text;
+        $('designSize').value=it.size;
+      }
+      $('designSizeVal').textContent=$('designSize').value+' px';
+    }
+    drawDesign();
+  }
+
+  function addDesignItem(type){
+    let item={id:++designId,type,x:designCanvas.width/2,y:designCanvas.height/2,color:$('designColor').value,size:Number($('designSize').value),text:$('designText').value.trim()||'Tu texto',w:260,h:150,r:85};
+    if(type==='text'){item.text=$('designText').value.trim()||'Tu texto';item.x=designCanvas.width*.2;}
+    designItems.push(item);selectDesign(designItems.length-1);
+    designStatus('Elemento añadido. Puedes arrastrarlo en el lienzo.');
+  }
+  $('newDesign').onclick=()=>{designItems=[];selectedDesign=-1;designBg=$('designBg').value;drawDesign();designStatus('Lienzo nuevo listo.');};
+  $('addText').onclick=()=>addDesignItem('text');
+  $('addRect').onclick=()=>addDesignItem('rect');
+  $('addCircle').onclick=()=>addDesignItem('circle');
+  $('designText').addEventListener('input',()=>{
+    const it=designItems[selectedDesign];if(it&&it.type==='text'){it.text=$('designText').value;drawDesign();}
+  });
+  $('designColor').addEventListener('input',()=>{
+    const it=designItems[selectedDesign];if(it){it.color=$('designColor').value;drawDesign();}
+  });
+  $('designSize').addEventListener('input',()=>{
+    $('designSizeVal').textContent=$('designSize').value+' px';
+    const it=designItems[selectedDesign];if(it&&it.type==='text'){it.size=Number($('designSize').value);drawDesign();}
+  });
+  $('designBg').addEventListener('input',()=>{designBg=$('designBg').value;drawDesign();});
+  $('layerUp').onclick=()=>{if(selectedDesign>=0&&selectedDesign<designItems.length-1){[designItems[selectedDesign],designItems[selectedDesign+1]]=[designItems[selectedDesign+1],designItems[selectedDesign]];selectedDesign++;drawDesign();}};
+  $('layerDown').onclick=()=>{if(selectedDesign>0){[designItems[selectedDesign],designItems[selectedDesign-1]]=[designItems[selectedDesign-1],designItems[selectedDesign]];selectedDesign--;drawDesign();}};
+  $('deleteLayer').onclick=()=>{if(selectedDesign>=0){designItems.splice(selectedDesign,1);selectedDesign=-1;drawDesign();designStatus('Elemento eliminado.');}};
+  $('clearDesign').onclick=()=>{designItems=[];selectedDesign=-1;drawDesign();designStatus('Lienzo limpiado.');};
+  $('exportDesign').onclick=()=>{
+    const old=selectedDesign;selectedDesign=-1;drawDesign();
+    const a=document.createElement('a');a.href=designCanvas.toDataURL('image/png');a.download='afrodita-diseno.png';a.click();
+    selectedDesign=old;drawDesign();designStatus('Diseño PNG preparado. Revisa Descargas.');
+  };
+  function canvasPoint(e){
+    const r=designCanvas.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*designCanvas.width/r.width,y:(e.clientY-r.top)*designCanvas.height/r.height};
+  }
+  function hitItem(item,x,y){
+    const b=itemBounds(item);
+    return x>=b.x-8&&x<=b.x+b.w+8&&y>=b.y-8&&y<=b.y+b.h+8;
+  }
+  designCanvas.addEventListener('pointerdown',e=>{
+    const p=canvasPoint(e);let found=-1;
+    for(let i=designItems.length-1;i>=0;i--)if(hitItem(designItems[i],p.x,p.y)){found=i;break;}
+    if(found>=0){
+      selectDesign(found);const it=designItems[found];dragDesign={index:found,dx:p.x-it.x,dy:p.y-it.y};
+      designCanvas.setPointerCapture(e.pointerId);
+    }else{selectedDesign=-1;drawDesign();}
+  });
+  designCanvas.addEventListener('pointermove',e=>{
+    if(!dragDesign)return;
+    const p=canvasPoint(e),it=designItems[dragDesign.index];
+    it.x=p.x-dragDesign.dx;it.y=p.y-dragDesign.dy;drawDesign();
+  });
+  const endDesignDrag=()=>{dragDesign=null;};
+  designCanvas.addEventListener('pointerup',endDesignDrag);
+  designCanvas.addEventListener('pointercancel',endDesignDrag);
+  drawDesign();
+
+  // Animación de composición completa y exportación WebM mediante captura del canvas.
+  const animationCanvas=$('animationCanvas'), actx=animationCanvas.getContext('2d');
+  let animationFrame=null, animationStarted=0, animationRecording=false, animationRecorder=null, animationChunks=[];
+  const animationStatus=msg=>$('animationStatus').textContent=msg;
+  $('animDuration').addEventListener('input',()=>$('animDurationVal').textContent=$('animDuration').value+' s');
+  $('animFps').addEventListener('input',()=>$('animFpsVal').textContent=$('animFps').value+' FPS');
+  function drawAnimatedFrame(progress){
+    const w=animationCanvas.width,h=animationCanvas.height;
+    actx.clearRect(0,0,w,h);actx.fillStyle=designBg;actx.fillRect(0,0,w,h);
+    const effect=$('animEffect').value;
+    let alpha=1,scale=1,dx=0,dy=0;
+    if(effect==='fade') alpha=Math.min(1,progress*2.5);
+    if(effect==='slide') dx=(1-Math.min(1,progress*2))*-w*.35;
+    if(effect==='zoom') scale=.55+.45*Math.min(1,progress*2);
+    if(effect==='bounce'){const t=Math.min(1,progress*2);scale=1+Math.sin(t*Math.PI)*.12;dy=-Math.sin(t*Math.PI)*35;}
+    actx.save();actx.globalAlpha=alpha;actx.translate(w/2+dx,h/2+dy);actx.scale(scale,scale);actx.translate(-w/2,-h/2);
+    designItems.forEach(item=>{
+      actx.save();actx.fillStyle=item.color;
+      if(item.type==='text'){actx.font=`${item.size}px system-ui, sans-serif`;actx.textBaseline='middle';actx.fillText(item.text,item.x,item.y);}
+      else if(item.type==='rect')actx.fillRect(item.x,item.y,item.w,item.h);
+      else if(item.type==='circle'){actx.beginPath();actx.arc(item.x,item.y,item.r,0,Math.PI*2);actx.fill();}
+      actx.restore();
+    });
+    actx.restore();
+  }
+  function stopAnimationLoop(){
+    if(animationFrame!==null)cancelAnimationFrame(animationFrame);
+    animationFrame=null;
+  }
+  function startAnimationLoop(){
+    stopAnimationLoop();animationStarted=performance.now();
+    const duration=Number($('animDuration').value)*1000;
+    const tick=now=>{
+      const elapsed=now-animationStarted,progress=Math.min(1,elapsed/duration);
+      drawAnimatedFrame(progress);
+      if(progress<1)animationFrame=requestAnimationFrame(tick);
+      else{animationFrame=null;animationStatus('Vista previa terminada.');}
+    };
+    animationFrame=requestAnimationFrame(tick);
+  }
+  $('previewAnimation').onclick=()=>{
+    if(!designItems.length){animationStatus('Primero crea un diseño en el estudio de diseño.');return;}
+    startAnimationLoop();animationStatus('Reproduciendo animación…');
+  };
+  $('stopAnimation').onclick=()=>{
+    stopAnimationLoop();drawAnimatedFrame(1);
+    if(animationRecorder&&animationRecorder.state==='recording')animationRecorder.stop();
+    animationStatus('Animación detenida.');
+  };
+  $('exportAnimation').onclick=async()=>{
+    if(!designItems.length){animationStatus('Primero crea un diseño en el estudio de diseño.');return;}
+    if(!animationCanvas.captureStream||!window.MediaRecorder){
+      animationStatus('Este navegador no permite exportar WebM desde el lienzo. Puedes usar la vista previa.');
+      return;
+    }
+    try{
+      stopAnimationLoop();
+      const fps=Number($('animFps').value),duration=Number($('animDuration').value);
+      const stream=animationCanvas.captureStream(fps);
+      const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':
+                 (MediaRecorder.isTypeSupported('video/webm')?'video/webm':'');
+      animationRecorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+      animationChunks=[];
+      animationRecorder.ondataavailable=e=>{if(e.data&&e.data.size)animationChunks.push(e.data);};
+      animationRecorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());animationStatus('No se pudo grabar la animación.');};
+      animationRecorder.onstop=()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        const blob=new Blob(animationChunks,{type:animationRecorder.mimeType||'video/webm'});
+        const url=URL.createObjectURL(blob),a=document.createElement('a');
+        a.href=url;a.download='afrodita-animacion.webm';a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        animationStatus('Animación exportada. Revisa Descargas.');
+      };
+      drawAnimatedFrame(0);animationRecorder.start(200);
+      animationStarted=performance.now();
+      const tick=now=>{
+        const progress=Math.min(1,(now-animationStarted)/(duration*1000));
+        drawAnimatedFrame(progress);
+        if(progress<1)animationFrame=requestAnimationFrame(tick);
+        else{animationFrame=null;if(animationRecorder&&animationRecorder.state==='recording')animationRecorder.stop();}
+      };
+      animationFrame=requestAnimationFrame(tick);
+      animationStatus('Grabando animación… no cierres la página.');
+    }catch(err){animationStatus('No se pudo exportar en este dispositivo. Prueba con una duración más corta.');}
+  };
+  drawAnimatedFrame(1);
+
+
+
+
+  // Editor de video: vista previa, selección de fragmento, velocidad, volumen y exportación WebM.
+  const video = $('videoPreview');
+  let videoUrl = null, videoDuration = 0, recorder = null, recordedChunks = [], stopAtEnd = false;
+  const videoStatus = msg => $('videoStatus').textContent = msg;
+  function setVideoEnabled(on) {
+    ['videoReset','trimStart','trimEnd','videoSpeed','videoVolume','playFragment','stopFragment','exportFragment'].forEach(id => $(id).disabled = !on);
+  }
+  function updateTrimLabels() {
+    $('trimStartVal').textContent = Number($('trimStart').value).toFixed(1)+' s';
+    $('trimEndVal').textContent = Number($('trimEnd').value).toFixed(1)+' s';
+  }
+  function loadVideo(file) {
+    if (!file || !file.type.startsWith('video/')) { videoStatus('Selecciona un archivo de video válido.'); return; }
+    if (videoUrl) URL.revokeObjectURL(videoUrl);
+    videoUrl = URL.createObjectURL(file);
+    video.src = videoUrl;
+    video.style.display = 'block';
+    $('videoPlaceholder').style.display = 'none';
+    video.load();
+    videoStatus('Cargando video…');
+  }
+  $('videoFile').addEventListener('change', e => loadVideo(e.target.files[0]));
+  video.addEventListener('loadedmetadata', () => {
+    videoDuration = video.duration;
+    if (!Number.isFinite(videoDuration) || videoDuration <= 0) { videoStatus('No se pudo leer la duración del video.'); return; }
+    $('trimStart').max = videoDuration;
+    $('trimEnd').max = videoDuration;
+    $('trimStart').value = 0;
+    $('trimEnd').value = videoDuration;
+    $('trimStart').disabled = false; $('trimEnd').disabled = false;
+    $('videoSpeed').disabled = false; $('videoVolume').disabled = false;
+    setVideoEnabled(true);
+    updateTrimLabels();
+    videoStatus('Video listo · '+videoDuration.toFixed(1)+' segundos.');
+  });
+  video.addEventListener('error', () => videoStatus('No se pudo reproducir este formato de video en el navegador.'));
+  $('trimStart').addEventListener('input', () => {
+    if (Number($('trimStart').value) >= Number($('trimEnd').value)) $('trimEnd').value = Math.min(videoDuration, Number($('trimStart').value)+.1);
+    updateTrimLabels();
+  });
+  $('trimEnd').addEventListener('input', () => {
+    if (Number($('trimEnd').value) <= Number($('trimStart').value)) $('trimStart').value = Math.max(0, Number($('trimEnd').value)-.1);
+    updateTrimLabels();
+  });
+  $('videoSpeed').addEventListener('input', () => {
+    video.playbackRate = Number($('videoSpeed').value);
+    $('videoSpeedVal').textContent = video.playbackRate+'×';
+  });
+  $('videoVolume').addEventListener('input', () => {
+    video.volume = Number($('videoVolume').value)/100;
+    $('videoVolumeVal').textContent = $('videoVolume').value+'%';
+  });
+  $('playFragment').onclick = async () => {
+    const start = Number($('trimStart').value), end = Number($('trimEnd').value);
+    if (end <= start) { videoStatus('El final debe ser posterior al inicio.'); return; }
+    video.currentTime = start;
+    try { await video.play(); videoStatus('Reproduciendo el fragmento seleccionado.'); }
+    catch { videoStatus('El navegador no pudo iniciar la reproducción. Pulsa reproducir en el video.'); }
+  };
+  video.addEventListener('timeupdate', () => {
+    if (!video.paused && video.currentTime >= Number($('trimEnd').value)) {
+      video.pause();
+      video.currentTime = Number($('trimEnd').value);
+    }
+  });
+  $('stopFragment').onclick = () => { video.pause(); video.currentTime = Number($('trimStart').value); };
+  $('videoReset').onclick = () => {
+    video.pause(); video.currentTime = 0; video.playbackRate = 1; video.volume = 1;
+    $('trimStart').value = 0; $('trimEnd').value = videoDuration;
+    $('videoSpeed').value = 1; $('videoVolume').value = 100;
+    $('videoSpeedVal').textContent = '1×'; $('videoVolumeVal').textContent = '100%';
+    updateTrimLabels(); videoStatus('Ajustes de video restablecidos.');
+  };
+  $('exportFragment').onclick = async () => {
+    if (!videoUrl || !videoDuration) return;
+    if (!window.MediaRecorder || !video.captureStream) {
+      videoStatus('Tu navegador no permite exportar fragmentos WebM. Puedes previsualizar el recorte y conservar el original.');
+      return;
+    }
+    const start = Number($('trimStart').value), end = Number($('trimEnd').value);
+    if (end <= start) { videoStatus('El final debe ser posterior al inicio.'); return; }
+    try {
+      video.pause();
+      video.currentTime = start;
+      await new Promise(resolve => {
+        if (Math.abs(video.currentTime-start)<.05) resolve();
+        else video.addEventListener('seeked', resolve, {once:true});
+      });
+      const stream = video.captureStream();
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' :
+                   (MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : '');
+      recorder = mime ? new MediaRecorder(stream,{mimeType:mime}) : new MediaRecorder(stream);
+      recordedChunks = [];
+      recorder.ondataavailable = e => { if (e.data && e.data.size) recordedChunks.push(e.data); };
+      recorder.onerror = () => videoStatus('Ocurrió un error al exportar. Intenta con un video más corto.');
+      recorder.onstop = () => {
+        stream.getTracks().forEach(t=>t.stop());
+        const blob = new Blob(recordedChunks,{type:recorder.mimeType || 'video/webm'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download='afrodita-fragmento.webm'; a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),60000);
+        videoStatus('Exportación terminada. Revisa la carpeta Descargas.');
+        $('exportFragment').disabled = false;
+      };
+      recorder.start(250);
+      $('exportFragment').disabled = true;
+      video.playbackRate = Number($('videoSpeed').value);
+      await video.play();
+      videoStatus('Exportando fragmento… no cierres esta página.');
+      const checkEnd = () => {
+        if (recorder && recorder.state === 'recording' && video.currentTime >= end) {
+          video.pause(); recorder.stop(); video.removeEventListener('timeupdate',checkEnd);
+        }
+      };
+      video.addEventListener('timeupdate',checkEnd);
+      video.addEventListener('ended',checkEnd,{once:true});
+    } catch (err) {
+      if (recorder && recorder.state === 'recording') recorder.stop();
+      $('exportFragment').disabled = false;
+      videoStatus('No se pudo exportar en este dispositivo. Puedes usar la vista previa del recorte.');
+    }
+  };
+
+})();
+</script>
+</body>
+</html>
